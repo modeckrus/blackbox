@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оценка разработки Black Box приложения</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #1e3a5f;
+            --secondary-color: #2c5282;
+            --accent-color: #3182ce;
+            --success-color: #38a169;
+            --warning-color: #d69e2e;
+            --danger-color: #e53e3e;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f7fafc;
+            --bg-tertiary: #edf2f7;
+            --text-primary: #1a202c;
+            --text-secondary: #4a5568;
+            --text-muted: #718096;
+            --border-color: #cbd5e0;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+            --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--bg-primary);
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: var(--bg-secondary);
+        }
+
+        .summary-card {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--accent-color);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .summary-card h3 {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .summary-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            line-height: 1.2;
+        }
+
+        .summary-card .subvalue {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .controls {
+            padding: 30px;
+            background: white;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: 1px solid var(--border-color);
+            background: white;
+            color: var(--text-primary);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: var(--bg-secondary);
+            border-color: var(--accent-color);
+        }
+
+        .btn.active {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 25px;
+            background: var(--bg-secondary);
+            border-radius: 8px 8px 0 0;
+            border-left: 4px solid var(--accent-color);
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+
+        .section-header:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .section-header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-icon {
+            font-size: 1.5rem;
+        }
+
+        .section-stats {
+            display: flex;
+            gap: 20px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .section-stats span {
+            font-weight: 600;
+            color: var(--accent-color);
+        }
+
+        .section-content {
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            overflow: hidden;
+        }
+
+        .section-content.collapsed {
+            display: none;
+        }
+
+        .subsection {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .subsection:last-child {
+            border-bottom: none;
+        }
+
+        .subsection-header {
+            background: var(--bg-tertiary);
+            padding: 12px 25px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.938rem;
+        }
+
+        .task-item {
+            display: grid;
+            grid-template-columns: 40px 1fr auto;
+            gap: 15px;
+            padding: 15px 25px;
+            align-items: center;
+            border-bottom: 1px solid var(--bg-tertiary);
+            transition: background 0.15s;
+        }
+
+        .task-item:last-child {
+            border-bottom: none;
+        }
+
+        .task-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .task-item.optional {
+            background: #fafafa;
+        }
+
+        .task-item.optional.disabled {
+            opacity: 0.5;
+            text-decoration: line-through;
+            background: #f5f5f5;
+        }
+
+        .task-item.mvp {
+            background: #f0f7ff;
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--accent-color);
+        }
+
+        .task-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .task-name {
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 0.938rem;
+        }
+
+        .task-comment {
+            color: var(--text-muted);
+            font-size: 0.813rem;
+        }
+
+        .task-hours,
+        .task-cost {
+            font-weight: 600;
+            font-size: 0.938rem;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .task-hours {
+            color: var(--accent-color);
+        }
+
+        .task-hours {
+            display: none;
+        }
+
+        .hours-stat,
+        .section-hours-total {
+            display: none;
+        }
+
+        #hoursCard {
+            display: none;
+        }
+
+        .task-cost {
+            color: var(--success-color);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-mvp {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+
+        .badge-required {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .badge-optional {
+            background: #fef5e7;
+            color: #d68910;
+        }
+
+        .section-total {
+            background: var(--primary-color);
+            color: white;
+            padding: 20px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .section-total-label {
+            font-size: 1.125rem;
+        }
+
+        .section-total-values {
+            display: flex;
+            gap: 30px;
+            font-size: 1.125rem;
+        }
+
+        footer {
+            background: var(--primary-color);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .toggle-icon {
+            transition: transform 0.3s;
+        }
+
+        .toggle-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            header {
+                padding: 30px 20px;
+            }
+
+            header h1 {
+                font-size: 1.5rem;
+            }
+
+            .summary-cards {
+                grid-template-columns: 1fr;
+                padding: 20px;
+            }
+
+            .controls {
+                padding: 20px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                flex-direction: column;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .task-item {
+                grid-template-columns: 30px 1fr;
+                gap: 10px;
+                padding: 12px 15px;
+            }
+
+            .task-hours,
+            .task-cost {
+                grid-column: 2;
+                text-align: left;
+                font-size: 0.813rem;
+            }
+
+            .section-stats {
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .section-total-values {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .rate-info {
+                margin: 0 20px 20px 20px;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Оценка разработки Black Box приложения</h1>
+            <p>Методика работы с бессознательным • Flutter + Backend API</p>
+        </header>
+
+        <div class="summary-cards">
+            <div class="summary-card">
+                <h3>Стоимость (выбранное)</h3>
+                <div class="value" id="totalCost">-</div>
+                <div class="subvalue">расчётная стоимость</div>
+            </div>
+            <div class="summary-card" id="hoursCard">
+                <h3>Часов (выбранное)</h3>
+                <div class="value" id="totalHours">-</div>
+                <div class="subvalue" id="totalDays">-</div>
+            </div>
+            <div class="summary-card">
+                <h3>Бюджет MVP</h3>
+                <div class="value" id="mvpCost">-</div>
+                <div class="subvalue">1-2 месяца</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="filter-group">
+                <button class="btn active" onclick="toggleAll(true)">Выбрать все</button>
+                <button class="btn" onclick="toggleAll(false)">Снять все</button>
+                <button class="btn" onclick="toggleMVP()">MVP версия</button>
+                <button class="btn" onclick="toggleRequired()">Только обязательные</button>
+                <button class="btn" onclick="exportSelections()">⬇ Скачать выбранное</button>
+                <button class="btn" onclick="document.getElementById('importFile').click()">⬆ Загрузить выбранное</button>
+                <input type="file" id="importFile" accept=".json" style="display:none" onchange="importSelections(event)" />
+            </div>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #e8f5e9;"></div>
+                    <span>MVP</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #e3f2fd;"></div>
+                    <span>Обязательно</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #fef5e7;"></div>
+                    <span>Опционально</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="content" id="content">
+        </div>
+    </div>
+
+    <script>
+        const HOURLY_RATE = 3000;
+
+        const projectData = {
+            backend: {
+                title: "Backend API",
+                icon: "⚙️",
+                items: [
+                    {
+                        category: "Инфраструктура",
+                        tasks: [
+                            { name: "Проектирование БД (sessions, users)", comment: "Схема, миграции", hours: 16, mvp: true, required: true },
+                            { name: "JWT авторизация", comment: "Access + refresh tokens", hours: 16, mvp: true, required: true },
+                            { name: "SMS интеграция (верификация)", comment: "Универсальный адаптер провайдеров", hours: 16, mvp: false, required: true },
+                            { name: "Rate limiting", comment: "Защита от DDoS", hours: 8, mvp: false, required: true }
+                        ]
+                    },
+                    {
+                        category: "Управление сессиями",
+                        tasks: [
+                            { name: "CRUD сессий Black Box", comment: "Создание, чтение, обновление, удаление", hours: 24, mvp: true, required: true },
+                            { name: "История сессий пользователя", comment: "Пагинация, фильтры", hours: 12, mvp: false, required: true },
+                            { name: "Экспорт сессии в PDF", comment: "Генерация PDF с визуализацией карты", hours: 24, mvp: true, required: true },
+                            { name: "Логирование ошибок", comment: "Централизованное", hours: 8, mvp: true, required: true }
+                        ]
+                    },
+                    {
+                        category: "AI интеграция (опционально)",
+                        tasks: [
+                            { name: "API для авто-перевода", comment: "Универсальный адаптер (OpenAI/Claude)", hours: 32, mvp: false, required: false },
+                            { name: "Промпты для перевода", comment: "Системные промпты для каждого типа", hours: 16, mvp: false, required: false }
+                        ]
+                    }
+                ]
+            },
+            mobile: {
+                title: "Mobile App (Flutter)",
+                icon: "📱",
+                items: [
+                    {
+                        category: "Инфраструктура",
+                        tasks: [
+                            { name: "Подготовка окружений (dev/prod)", comment: "Flavors, конфиги", hours: 8, mvp: true, required: true },
+                            { name: "Настройка темы (light/dark)", comment: "CSS переменные Flutter", hours: 16, mvp: true, required: true },
+                            { name: "UI Kit компонентов", comment: "Переиспользуемые виджеты", hours: 24, mvp: true, required: true },
+                            { name: "Навигация (go_router)", comment: "Роутинг, deep links", hours: 12, mvp: true, required: true },
+                            { name: "State management (Riverpod/Bloc)", comment: "Архитектура", hours: 16, mvp: true, required: true },
+                            { name: "Локальное хранилище (Hive/Drift)", comment: "Offline режим", hours: 20, mvp: true, required: true }
+                        ]
+                    },
+                    {
+                        category: "Экран 0: Старт / Ввод в методику",
+                        tasks: [
+                            { name: "Онбординг + CTA кнопки", comment: "Объяснение метода", hours: 12, mvp: true, required: true }
+                        ]
+                    },
+                    {
+                        category: "Экран 1: Формулировка вопроса",
+                        tasks: [
+                            { name: "Поле ввода вопроса + примеры", comment: "Валидация, UX", hours: 16, mvp: true, required: true }
+                        ]
+                    },
+                    {
+                        category: "Экраны 2-3: Ключи и Флирты",
+                        tasks: [
+                            { name: "Ввод 3 ключевых слов", comment: "Сохранение черновика", hours: 16, mvp: true, required: true },
+                            { name: "Ввод 3 объектов внимания", comment: "Визуализация связи с вопросом", hours: 16, mvp: true, required: true }
+                        ]
+                    },
+                    {
+                        category: "Экран 4: Перевод ключей",
+                        tasks: [
+                            { name: "Карточки с выбором способа", comment: "Противоположность/деталь/ассоциация", hours: 32, mvp: true, required: true },
+                            { name: "AI авто-перевод", comment: "Кнопка \"Помочь с переводом\"", hours: 16, mvp: false, required: false }
+                        ]
+                    },
+                    {
+                        category: "Экран 5: Перевод флиртов",
+                        tasks: [
+                            { name: "Карточки с выбором способа", comment: "Структура зеркальная экрану 4", hours: 32, mvp: true, required: true },
+                            { name: "AI авто-перевод", comment: "Кнопка \"Помочь с переводом\"", hours: 16, mvp: false, required: false }
+                        ]
+                    },
+                    {
+                        category: "Экран 6: Сборка пар",
+                        tasks: [
+                            { name: "Три пары карточек (7+10, 8+11, 9+12)", comment: "UI для визуального сопоставления", hours: 24, mvp: true, required: true },
+                            { name: "AI авто-сборка", comment: "Кнопка \"Помочь собрать\"", hours: 12, mvp: false, required: false }
+                        ]
+                    },
+                    {
+                        category: "Экран 7: Главный образ сновидения",
+                        tasks: [
+                            { name: "Объединение 13-15 в образ 16", comment: "Крупное поле ввода", hours: 16, mvp: true, required: true },
+                            { name: "AI авто-интеграция", comment: "Кнопка \"Помочь связать\"", hours: 12, mvp: false, required: false }
+                        ]
+                    },
+                    {
+                        category: "Экраны 8-9: Ощущения и Проявления",
+                        tasks: [
+                            { name: "Ввод 3 ощущений (17-19)", comment: "Описание UX \"войдите в образ\"", hours: 16, mvp: true, required: true },
+                            { name: "Ввод 3 проявлений (20-22)", comment: "Вопрос про предметы/свойства", hours: 16, mvp: true, required: true }
+                        ]
+                    },
+                    {
+                        category: "Экраны 10А-10Б: Второй перевод",
+                        tasks: [
+                            { name: "Перевод ощущений 17→23, 18→24, 19→25", comment: "Аналогично экрану 4", hours: 32, mvp: false, required: true },
+                            { name: "Перевод проявлений 20→26, 21→27, 22→28", comment: "Аналогично экрану 4", hours: 32, mvp: false, required: true }
+                        ]
+                    },
+                    {
+                        category: "Экран 11: Интеграция A-F",
+                        tasks: [
+                            { name: "6 интеграционных карточек", comment: "4+23=A, 5+24=B, 6+25=C и т.д.", hours: 40, mvp: false, required: true },
+                            { name: "AI авто-интеграция", comment: "Кнопка \"Помочь интегрировать\"", hours: 16, mvp: false, required: false }
+                        ]
+                    },
+                    {
+                        category: "Экран 12: Формула ответа",
+                        tasks: [
+                            { name: "Конструктор пар A/B/C + D/E/F", comment: "Комбинированный селектор", hours: 24, mvp: false, required: true },
+                            { name: "Поле для ручной сборки фразы", comment: "Финальная формула", hours: 8, mvp: true, required: true }
+                        ]
+                    },
+                    {
+                        category: "Экран 13: Символ сновидения",
+                        tasks: [
+                            { name: "Поле \"Символ\" + \"Новый взгляд\"", comment: "Финальные поля", hours: 16, mvp: true, required: true },
+                            { name: "Поле \"Практический шаг\"", comment: "Опционально", hours: 8, mvp: false, required: true }
+                        ]
+                    },
+                    {
+                        category: "Экран 14: Карта сессии",
+                        tasks: [
+                            { name: "Визуализация всей карты Black Box", comment: "Question в центре, 1-28 вокруг", hours: 40, mvp: false, required: true },
+                            { name: "Стрелки между связанными этапами", comment: "Визуальные связи", hours: 16, mvp: false, required: true },
+                            { name: "Итоговый блок (A/B/C, D/E/F, формула, символ)", comment: "Финальный summary", hours: 8, mvp: true, required: true }
+                        ]
+                    },
+                    {
+                        category: "Экспорт и интеграции",
+                        tasks: [
+                            { name: "PDF экспорт сессии", comment: "Генерация + шаринг", hours: 24, mvp: true, required: true },
+                            { name: "Push уведомления (напоминания)", comment: "Flutter Cloud Messaging", hours: 12, mvp: false, required: true },
+                            { name: "Deep Links / App Links", comment: "Настройка, обработка", hours: 12, mvp: false, required: true },
+                            { name: "Аналитика", comment: "Яндекс.Метрика", hours: 8, mvp: false, required: true }
+                        ]
+                    }
+                ]
+            },
+            additional: {
+                title: "Дополнительные работы",
+                icon: "🔧",
+                items: [
+                    {
+                        category: "DevOps",
+                        tasks: [
+                            { name: "CI/CD для backend", comment: "GitHub Actions, Docker", hours: 16, mvp: true, required: true },
+                            { name: "CI/CD для mobile", comment: "Fastlane, автосборки", hours: 20, mvp: true, required: true },
+                            { name: "Настройка production сервера", comment: "VPS, Nginx, SSL, PostgreSQL", hours: 16, mvp: true, required: true },
+                            { name: "Backup стратегия", comment: "Автоматические бэкапы БД", hours: 8, mvp: true, required: true }
+                        ]
+                    },
+                    {
+                        category: "Документация",
+                        tasks: [
+                            { name: "Техническая документация", comment: "Архитектура, API, развертывание", hours: 16, mvp: false, required: true },
+                            { name: "User guide", comment: "Инструкция по методике в приложении", hours: 12, mvp: false, required: true }
+                        ]
+                    },
+                    {
+                        category: "Тестирование и QA",
+                        tasks: [
+                            { name: "Unit тесты", comment: "Критичная логика", hours: 24, mvp: false, required: true },
+                            { name: "Widget тесты", comment: "Основные экраны", hours: 20, mvp: false, required: true },
+                            { name: "Приемочное тестирование", comment: "UAT", hours: 16, mvp: true, required: true },
+                            { name: "Нагрузочное тестирование", comment: "k6/Artillery", hours: 16, mvp: false, required: false }
+                        ]
+                    },
+                    {
+                        category: "Поддержка и багфиксы",
+                        tasks: [
+                            { name: "Резерв на непредвиденные задачи", comment: "~10% от общего времени", hours: 60, mvp: true, required: true }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        function generateContent() {
+            const content = document.getElementById('content');
+            content.innerHTML = '';
+
+            for (const [key, section] of Object.entries(projectData)) {
+                const sectionEl = createSection(key, section);
+                content.appendChild(sectionEl);
+            }
+
+            updateTotals();
+        }
+
+        function createSection(key, section) {
+            const sectionEl = document.createElement('div');
+            sectionEl.className = 'section';
+            sectionEl.dataset.section = key;
+
+            sectionEl.innerHTML = `
+                <div class="section-header" onclick="toggleSection('${key}')">
+                    <h2>
+                        <span class="section-icon">${section.icon}</span>
+                        ${section.title}
+                    </h2>
+                    <div class="section-stats">
+                        <div class="hours-stat"><span id="section-header-hours-${key}">-</span> часов</div>
+                        <div><span id="section-header-cost-${key}">-</span> ₽</div>
+                    </div>
+                </div>
+                <div class="section-content" id="section-${key}">
+                    ${section.items.map(item => createSubsection(item, key)).join('')}
+                    <div class="section-total">
+                        <div class="section-total-label">Итого ${section.title}</div>
+                        <div class="section-total-values">
+                            <div class="section-hours-total" id="section-total-hours-${key}">-</div>
+                            <div id="section-total-cost-${key}">-</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            return sectionEl;
+        }
+
+        function createSubsection(item, sectionKey) {
+            return `
+                <div class="subsection">
+                    <div class="subsection-header">${item.category}</div>
+                    ${item.tasks.map(task => createTaskItem(task, sectionKey, item.category)).join('')}
+                </div>
+            `;
+        }
+
+        function createTaskItem(task, sectionKey, category) {
+            const cost = task.hours * HOURLY_RATE;
+            let badge = '';
+            let itemClass = '';
+
+            if (task.mvp && task.required) {
+                badge = '<span class="badge badge-mvp">MVP</span>';
+                itemClass = 'mvp';
+            } else if (task.required) {
+                badge = '<span class="badge badge-required">Обязательно</span>';
+            } else {
+                badge = '<span class="badge badge-optional">Опционально</span>';
+                itemClass = 'optional';
+            }
+
+            const safeCategory = (category || '').replace(/"/g, '&quot;');
+            const safeName = task.name.replace(/"/g, '&quot;');
+
+            return `
+                <div class="task-item ${itemClass}" data-section="${sectionKey}" data-mvp="${task.mvp}" data-required="${task.required}" data-category="${safeCategory}" data-task-name="${safeName}">
+                    <input type="checkbox" class="task-checkbox" ${task.mvp || task.required ? 'checked' : ''} onchange="updateTotals()" />
+                    <div class="task-info">
+                        <div class="task-name">${task.name} ${badge}</div>
+                        <div class="task-comment">${task.comment}</div>
+                    </div>
+                    <div class="task-hours">${task.hours} ч</div>
+                    <div class="task-cost">${formatCurrency(cost)} ₽</div>
+                </div>
+            `;
+        }
+
+        function toggleSection(key) {
+            const content = document.getElementById(`section-${key}`);
+            const header = content.previousElementSibling;
+            const icon = header.querySelector('.section-icon');
+
+            content.classList.toggle('collapsed');
+            if (icon) {
+                icon.classList.toggle('collapsed');
+            }
+        }
+
+        function updateTotals() {
+            for (const [key, section] of Object.entries(projectData)) {
+                const sectionTasks = document.querySelectorAll(`.task-item[data-section="${key}"]`);
+                let sectionHours = 0;
+
+                sectionTasks.forEach(taskEl => {
+                    const checkbox = taskEl.querySelector('.task-checkbox');
+                    if (checkbox.checked) {
+                        const hours = parseInt(taskEl.querySelector('.task-hours').textContent);
+                        sectionHours += hours;
+                        taskEl.classList.remove('disabled');
+                    } else {
+                        taskEl.classList.add('disabled');
+                    }
+                });
+
+                const sectionCost = sectionHours * HOURLY_RATE;
+
+                document.getElementById(`section-header-hours-${key}`).textContent = sectionHours;
+                document.getElementById(`section-header-cost-${key}`).textContent = formatCurrency(sectionCost);
+
+                document.getElementById(`section-total-hours-${key}`).textContent = `${sectionHours} ч`;
+                document.getElementById(`section-total-cost-${key}`).textContent = `${formatCurrency(sectionCost)} ₽`;
+            }
+
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            let totalHours = 0;
+
+            document.querySelectorAll('.task-item').forEach(taskEl => {
+                const checkbox = taskEl.querySelector('.task-checkbox');
+                if (checkbox && checkbox.checked) {
+                    const hours = parseInt(taskEl.querySelector('.task-hours').textContent);
+                    totalHours += hours;
+                }
+            });
+
+            const totalCost = totalHours * HOURLY_RATE;
+            const totalDays = Math.ceil(totalHours / 8);
+
+            let mvpHours = 0;
+            document.querySelectorAll('.task-item').forEach(taskEl => {
+                const mvp = taskEl.dataset.mvp === 'true';
+                const checkbox = taskEl.querySelector('.task-checkbox');
+                if (mvp && checkbox && checkbox.checked) {
+                    mvpHours += parseInt(taskEl.querySelector('.task-hours').textContent);
+                }
+            });
+            document.getElementById('mvpCost').textContent = `~${formatCurrency(Math.round(mvpHours * HOURLY_RATE / 10000) * 10000)} ₽`;
+
+            document.getElementById('totalHours').textContent = `${totalHours} ч`;
+            document.getElementById('totalCost').textContent = `${formatCurrency(totalCost)} ₽`;
+            document.getElementById('totalDays').textContent = `~${totalDays} рабочих дней`;
+        }
+
+        function toggleAll(checked) {
+            document.querySelectorAll('.task-checkbox').forEach(cb => {
+                cb.checked = checked;
+            });
+            updateTotals();
+        }
+
+        function toggleRequired() {
+            document.querySelectorAll('.task-item').forEach(taskEl => {
+                const checkbox = taskEl.querySelector('.task-checkbox');
+                const isRequired = taskEl.dataset.required === 'true';
+                checkbox.checked = isRequired;
+            });
+            updateTotals();
+        }
+
+        function toggleMVP() {
+            document.querySelectorAll('.task-item').forEach(taskEl => {
+                const checkbox = taskEl.querySelector('.task-checkbox');
+                checkbox.checked = taskEl.dataset.mvp === 'true';
+            });
+            updateTotals();
+        }
+
+        function exportSelections() {
+            const selections = {};
+
+            document.querySelectorAll('.task-item').forEach(taskEl => {
+                const section = taskEl.dataset.section;
+                const category = taskEl.dataset.category;
+                const taskName = taskEl.dataset.taskName;
+                const checked = taskEl.querySelector('.task-checkbox').checked;
+
+                if (!selections[section]) selections[section] = {};
+                if (!selections[section][category]) selections[section][category] = {};
+                selections[section][category][taskName] = checked;
+            });
+
+            const exportData = {
+                version: '1.0',
+                exportDate: new Date().toISOString().split('T')[0],
+                selections
+            };
+
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `blackbox-selection-${exportData.exportDate}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importSelections(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data.selections) throw new Error('Неверный формат файла');
+
+                    document.querySelectorAll('.task-item').forEach(taskEl => {
+                        const section = taskEl.dataset.section;
+                        const category = taskEl.dataset.category;
+                        const taskName = taskEl.dataset.taskName;
+                        const saved = data.selections[section]?.[category]?.[taskName];
+
+                        if (saved !== undefined) {
+                            taskEl.querySelector('.task-checkbox').checked = saved;
+                        }
+                    });
+
+                    updateTotals();
+                } catch (err) {
+                    alert('Ошибка загрузки файла: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('ru-RU').format(value);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            generateContent();
+        });
+    </script>
+</body>
+
+</html>
